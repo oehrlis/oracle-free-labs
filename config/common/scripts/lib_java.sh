@@ -5,17 +5,18 @@
 # Name.......: lib_java.sh
 # Author.....: Stefan Oehrli (oes), stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.10.23
-# Revision...: v1.0.0
+# Date.......: 2026.12.02
+# Revision...: v1.1.0
 # Purpose....: Shared Java helpers for the assessment tools inside the
-#              container (run_dbsat.sh, run_ciscat.sh): minimum versions,
-#              Java major version, first usable JRE of a candidate list.
+#              container (run_dbsat.sh, run_ciscat.sh): minimum versions
+#              (per DBSAT release), Java major version, first usable JRE of
+#              a candidate list.
 # Notes......: - Sourced from the directory of the calling script, not
 #                executed. bash 4.4 (Oracle Linux 8 image).
 #              - The host side keeps its own copy of the minimum versions
-#                (scripts/lib_usecase.sh) and of java_major
-#                (scripts/provide_jre.sh, runs java via docker exec) - keep
-#                them in sync.
+#                and dbsat_min_java (scripts/lib_usecase.sh) and of
+#                java_major (scripts/provide_jre.sh, runs java via docker
+#                exec) - keep them in sync.
 # Reference..: https://github.com/oehrlis/oracle-free-labs
 # License....: Apache License Version 2.0, January 2004 as shown
 #              at http://www.apache.org/licenses/
@@ -23,9 +24,37 @@
 # shellcheck disable=SC2034 # constants and JAVA_FOUND_* are used by the sourcing scripts
 set -euo pipefail
 
-# keep in sync with DBSAT_MIN_JAVA / CISCAT_MIN_JAVA in scripts/lib_usecase.sh
-readonly DBSAT_MIN_JAVA=17
+# keep in sync with DBSAT4_MIN_JAVA / DBSAT26_MIN_JAVA / CISCAT_MIN_JAVA in scripts/lib_usecase.sh
+# DBSAT 4.x launcher: Java 17+; DBSAT 26.x (year-based numbering): Java 21+
+readonly DBSAT4_MIN_JAVA=17
+readonly DBSAT26_MIN_JAVA=21
 readonly CISCAT_MIN_JAVA=21
+
+# ------------------------------------------------------------------------------
+# Function...: dbsat_min_java
+# Purpose....: Print the minimum Java major version for DBSAT release $1
+#              (e.g. 4.3, 26.1); return 1 for an unknown or unsupported
+#              release (before 4.x, 5-25, not a version) - never a default.
+#              A release after 26.x gets the 26.x minimum and an INFO line
+#              on stderr (not verified; the launcher checks Java itself).
+# Notes......: keep in sync with dbsat_min_java in scripts/lib_usecase.sh
+# ------------------------------------------------------------------------------
+dbsat_min_java() {
+    local major="${1%%.*}"
+    case "${major}" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    if ((major == 4)); then
+        echo "${DBSAT4_MIN_JAVA}"
+    elif ((major == 26)); then
+        echo "${DBSAT26_MIN_JAVA}"
+    elif ((major > 26)); then
+        echo "INFO: DBSAT $1 not verified - Java minimum of 26.x (${DBSAT26_MIN_JAVA}) assumed, the launcher checks it" >&2
+        echo "${DBSAT26_MIN_JAVA}"
+    else
+        return 1
+    fi
+}
 
 # ------------------------------------------------------------------------------
 # Function...: java_major

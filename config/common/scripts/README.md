@@ -128,12 +128,14 @@ config/common/scripts/
 Sourced (not executed) by `run_dbsat.sh` and `run_ciscat.sh` from their own directory,
 so a copied script directory (`COMMON_SCRIPTS_DIR`) works as well.
 
-* **lib\_java.sh** - `DBSAT_MIN_JAVA` (17) and `CISCAT_MIN_JAVA` (21), `java_major`,
+* **lib\_java.sh** - `dbsat_min_java RELEASE` (DBSAT 4.x: Java 17, 26.x: Java 21, any
+  other release refused), `CISCAT_MIN_JAVA` (21), `java_major`,
   `resolve_java [-r] MIN DIR LIST` (first JRE with Java MIN+, every rejected candidate
   reported; `-r` refuses a JRE with an entry not owned by root or world-writable) and
   `untrusted_file`. The host keeps the same minimums in `scripts/lib_usecase.sh` and its
   own `java_major` in `scripts/provide_jre.sh` (runs java via `docker exec`).
 * **lib\_assess.sh** - `newest_zip DIR GLOB` (newest readable zip, symlinks followed),
+  `dbsat_zip_version ZIP` (release from the launcher banner, e.g. `26.1`),
   `dangling_links DIR GLOB` (named in the exit 4 message: a host symlink dangles through
   a bind mount) and `scrub_env` (`env -u` options for every secret-like variable - the
   tools run without them; `dbsat collect` records its environment).

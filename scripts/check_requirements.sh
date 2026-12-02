@@ -221,7 +221,18 @@ check_service() {
         while IFS= read -r name; do
             warn "DBSAT zip ${name} is a dangling symlink"
         done < <(dangling_links "${REPO_ROOT}/config/common/data/dbsat" "${DBSAT_GLOB}")
-        if [[ -n "$(newest_zip "${REPO_ROOT}/config/common/data/dbsat" "${DBSAT_GLOB}")" ]]; then
+        local dbsat_zip ver
+        dbsat_zip="$(env_value DBSAT_ZIP)"
+        if [[ -n "${dbsat_zip}" ]]; then
+            ver="$(dbsat_zip_version "${dbsat_zip}")"
+            if [[ -z "${ver}" ]]; then
+                fail "DBSAT_ZIP=${dbsat_zip}: not a readable DBSAT archive (no launcher banner)"
+            elif dbsat_min_java "${ver}" > /dev/null; then
+                pass "DBSAT_ZIP=${dbsat_zip}: DBSAT ${ver}"
+            else
+                fail "DBSAT_ZIP=${dbsat_zip}: DBSAT ${ver} not supported (4.x, 26.x)"
+            fi
+        elif [[ -n "$(newest_zip "${REPO_ROOT}/config/common/data/dbsat" "${DBSAT_GLOB}")" ]]; then
             pass "DBSAT archive found in config/common/data/dbsat/"
         else
             warn "no DBSAT zip in config/common/data/dbsat/ - make dbsat-seclab will stop and explain"
@@ -245,7 +256,7 @@ check_service() {
 
 # ------------------------------------------------------------------------------
 # Function...: check_assess_jre
-# Purpose....: JRE image for DBSAT report (Java 17+) present and matching the
+# Purpose....: JRE image for DBSAT report (Java 17+/21+) present and matching the
 #              engine architecture - only for seclab or with a DBSAT zip, and
 #              only with a reachable engine
 # ------------------------------------------------------------------------------
@@ -263,7 +274,7 @@ check_assess_jre() {
     image="$(env_value ASSESS_JRE_IMAGE)"
     image="${image:-${ASSESS_JRE_IMAGE_DEFAULT}}"
     if ! arch="$(docker image inspect -f '{{.Architecture}}' "${image}" 2> /dev/null)"; then
-        warn "JRE image ${image} not present - DBSAT report needs it (Java ${DBSAT_MIN_JAVA}+); run: docker pull ${image}"
+        warn "JRE image ${image} not present - DBSAT report needs it (Java ${DBSAT4_MIN_JAVA}+ for 4.x, ${DBSAT26_MIN_JAVA}+ for 26.x); run: docker pull ${image}"
         return 0
     fi
     engine="$(docker info --format '{{.Architecture}}' 2> /dev/null || true)"
