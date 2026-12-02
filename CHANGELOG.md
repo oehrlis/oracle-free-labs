@@ -43,6 +43,8 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `provide_jre.sh`: default `--min-java` 21 (enough for every supported release)
 - Docs: supported DBSAT releases and their Java requirement (README, DBSAT runbook,
   `config/common/data/dbsat/README.md`, `.env.example`)
+- `doc/tde-clone-independence.md`: statements aligned with the measurements of 2026-10-24/25
+  (B1, B2, auxiliary chain, full rekey withdrawal); limits stated.
 - Docs: role in the lab architecture (oradba-labs, oradba-docker)
 
 ## [1.7.0] - 2026-10-25
