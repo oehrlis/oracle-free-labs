@@ -5,19 +5,21 @@
 # Name.......: lib_usecase.sh
 # Author.....: Stefan Oehrli (oes), stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.10.23
-# Revision...: v1.0.0
+# Date.......: 2026.12.02
+# Revision...: v1.1.0
 # Purpose....: Shared host helpers for the assessment use cases (DBSAT,
-#              CIS-CAT): defaults, newest zip, zip into the container,
-#              results back to the host, password variable fallback.
+#              CIS-CAT): defaults, newest zip, DBSAT release and its Java
+#              minimum, zip into the container, results back to the host,
+#              password variable fallback.
 # Notes......: - Sourced by apply_usecase.sh, check_requirements.sh and
 #                provide_jre.sh; sources lib_dotenv.sh itself.
 #              - Reads the caller globals ENV_FILE (env_from_file) and
 #                DRY_RUN (provide_zip, copy_back; default false).
 #              - The defaults below are the single host-side place. The
 #                container side has its own copy (unavoidable, other tree):
-#                config/common/scripts/lib_java.sh (MIN_JAVA), run_dbsat.sh
-#                and run_ciscat.sh (ZIP_GLOB); the Makefile has
+#                config/common/scripts/lib_java.sh (MIN_JAVA,
+#                dbsat_min_java), lib_assess.sh (dbsat_zip_version),
+#                run_dbsat.sh and run_ciscat.sh (ZIP_GLOB); the Makefile has
 #                ASSESS_JRE_IMAGE - keep them in sync.
 #              - bash 3.2 compatible (macOS).
 # Reference..: https://github.com/oehrlis/oracle-free-labs
@@ -34,8 +36,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib_dotenv.sh"
 readonly DBSAT_GLOB="dbsat*.zip"
 # keep in sync with ZIP_GLOB in config/common/scripts/run_ciscat.sh
 readonly CISCAT_GLOB="*[Cc][Ii][Ss]*[Cc][Aa][Tt]*.zip"
-# keep in sync with DBSAT_MIN_JAVA / CISCAT_MIN_JAVA in config/common/scripts/lib_java.sh
-readonly DBSAT_MIN_JAVA=17
+# keep in sync with DBSAT4_MIN_JAVA / DBSAT26_MIN_JAVA / CISCAT_MIN_JAVA in config/common/scripts/lib_java.sh
+readonly DBSAT4_MIN_JAVA=17
+readonly DBSAT26_MIN_JAVA=21
 readonly CISCAT_MIN_JAVA=21
 # keep in sync with ASSESS_JRE_IMAGE in the Makefile
 readonly ASSESS_JRE_IMAGE_DEFAULT="eclipse-temurin:21-jre"
@@ -54,6 +57,47 @@ newest_zip() {
         fi
     done
     echo "${zip}"
+}
+
+# ------------------------------------------------------------------------------
+# Function...: dbsat_zip_version
+# Purpose....: Print the DBSAT release (e.g. 4.3, 26.1) of zip $1 from the
+#              banner of its launcher (dbsat or dbsat/dbsat); empty if not found
+# Notes......: keep in sync with dbsat_zip_version in config/common/scripts/lib_assess.sh
+# ------------------------------------------------------------------------------
+dbsat_zip_version() {
+    local zip="$1" entry
+    entry="$(unzip -Z1 "${zip}" 2> /dev/null | grep -xE '(dbsat/)?dbsat' | head -1 || true)"
+    if [[ -z "${entry}" ]]; then
+        return 0
+    fi
+    unzip -p "${zip}" "${entry}" 2> /dev/null | awk '
+        !v && match($0, /Assessment Tool version [0-9]+(\.[0-9]+)+/) { v = substr($0, RSTART + 24, RLENGTH - 24) }
+        END { print v }' || true
+}
+
+# ------------------------------------------------------------------------------
+# Function...: dbsat_min_java
+# Purpose....: Print the minimum Java major version for DBSAT release $1
+#              (4.x 17, 26.x 21); return 1 for an unknown or unsupported
+#              release - never a default. After 26.x: 26.x minimum + INFO.
+# Notes......: keep in sync with dbsat_min_java in config/common/scripts/lib_java.sh
+# ------------------------------------------------------------------------------
+dbsat_min_java() {
+    local major="${1%%.*}"
+    case "${major}" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    if ((major == 4)); then
+        echo "${DBSAT4_MIN_JAVA}"
+    elif ((major == 26)); then
+        echo "${DBSAT26_MIN_JAVA}"
+    elif ((major > 26)); then
+        echo "INFO: DBSAT $1 not verified - Java minimum of 26.x (${DBSAT26_MIN_JAVA}) assumed, the launcher checks it" >&2
+        echo "${DBSAT26_MIN_JAVA}"
+    else
+        return 1
+    fi
 }
 
 # ------------------------------------------------------------------------------

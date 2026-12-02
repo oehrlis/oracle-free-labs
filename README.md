@@ -6,6 +6,21 @@ It comes with preconfigured services, scripts, and supporting files that make it
 Database instances - with or without OraDBA demo labs - using **Docker** or **Podman**. The setup is optimized for
 **reproducibility**, allowing labs to be reset or cloned quickly for consistent results.
 
+## Role in the lab architecture
+
+This repository is the **predecessor** of the Free lab setup (decision E3), not the core lab infrastructure.
+New labs are built in [oradba-labs](https://github.com/oehrlis/oradba-labs).
+
+- Today: still the working Free lab environment (`labdb` and the other services) and still used until the move
+  is done.
+- Moving out: the Free image and its config go to `oradba-docker/database/free` (planned); lab profiles and
+  common scripts go to oradba-labs. Afterwards this repo is frozen with a README pointer.
+- Is not: the place for new labs, new images or host automation. Do not add new features here.
+- Neighbours: oradba-labs (successor for labs), oradba-docker (successor for the image), oci-labs (OCI hosts),
+  oradba-ansible (VM configuration), odb_autoupgrade (home engine), oradba (runtime).
+
+See the [lab architecture overview](https://github.com/oehrlis/oradba-labs/blob/main/docs/architecture.md).
+
 ## Requirements
 
 Before starting, ensure you have the following:
@@ -65,7 +80,7 @@ This environment includes several containerized database services, each with a d
 | Prepare the host (Docker Desktop, Colima, Podman), check it, work offline | [doc/container-runtime-runbook.md](doc/container-runtime-runbook.md) |
 | A database with known security findings for assessment/remediation tests | [doc/seclab-runbook.md](doc/seclab-runbook.md) |
 | Apply a use case to a plain Oracle Free container you already run | `scripts/apply_usecase.sh seclab <container>` - [doc/seclab-runbook.md](doc/seclab-runbook.md#path-b---apply-seclab-to-any-container) |
-| Run DBSAT against a container | [doc/dbsat-runbook.md](doc/dbsat-runbook.md) |
+| Run DBSAT 4.x or 26.x against a container (Java 17+ / 21+, JRE copied in) | [doc/dbsat-runbook.md](doc/dbsat-runbook.md) |
 | Run CIS-CAT Lite or Pro against a container | [doc/ciscat-runbook.md](doc/ciscat-runbook.md) |
 | One of the classic lab services | the quickstart below |
 
@@ -151,7 +166,8 @@ Before the first start: `make check SERVICE=<service>`.
 
 ## Demo and Engineering Overlays
 
-This repository provides the core lab infrastructure. Demo scripts, talks content, and
+This repository is the predecessor of the Free lab setup (see "Role in the lab architecture");
+new labs are built in oradba-labs. Demo scripts, talks content, and
 engineering-specific configuration live in **separate repositories** and are layered on top
 via Docker Compose's native override mechanism - without modifying the core files here.
 
@@ -214,7 +230,9 @@ It includes step by step guides and practical examples to help you get the most 
   INTENTIONALLY INSECURE security baseline for assessment and remediation testing
 
 - [DBSAT Runbook](doc/dbsat-runbook.md)  
-  Run the Database Security Assessment Tool against any lab container
+  Run the Database Security Assessment Tool against any lab container -
+  DBSAT 4.x (Java 17+) and 26.x (Java 21+), release read from the zip,
+  `DBSAT_ZIP` picks one
 
 - [CIS-CAT Runbook](doc/ciscat-runbook.md)  
   CIS-CAT Lite (verified) and Pro (assumptions, not verified) in any lab container

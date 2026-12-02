@@ -7,10 +7,45 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- DBSAT 26.1 (December 2026, year-based numbering) next to 4.x: the release is read from the
+  launcher banner in the zip (`dbsat_zip_version`), the Java minimum follows it
+  (`dbsat_min_java`: 4.x 17, 26.x 21) on the host and in the container. An unknown release
+  stops with exit 1, no default. 26.1 unpacks flat - `run_dbsat.sh` already handled that
+- `DBSAT_ZIP=<file>` (environment, `.env`, make) picks the zip instead of the newest in
+  `config/common/data/dbsat/`; `run_dbsat.sh -Z FILE` takes an exact zip, and
+  `apply_usecase.sh` always passes it, so a same-named zip in the bind mount is never used
+  instead. `make check` validates `DBSAT_ZIP`
+- `drop_dbsat_user.sql`: rollback of `create_dbsat_user.sql` - REVOKE of every grant, names
+  leftovers, DROP USER, verification query
+
+### Removed
+
+- `common_db_config.sql`: legacy common profiles, password verify function and common users
+  (project-specific names, not needed by any lab)
+
+### Fixed
+
+- `create_pdb.sql`: CREATE_FILE_DEST from the CDB$ROOT SYSTEM datafile (`con_id = 1`); on a
+  non-OMF 19c CDB the first SYSTEM file could belong to a PDB (ORA-65165, found in oradba-labs)
+
 ### Changed
 
+- `create_dbsat_user.sql` v1.2.0: grants after the DBSAT 26.1 User Guide (Collector
+  Prerequisites) - new `SELECT ON ctxsys.ctx_indexes`, `READ ON sys.dba_credentials`,
+  `EXECUTE ON sys.dbms_sql`, plus `SELECT ON sys.link$` (collector query
+  `db_link_legacy_password`, ORA-01031 on 19c without it; not in the guide).
+  `SELECT ON sys.dba_audit_mgmt_cleanup_jobs` (rule `AUDIT.CLEANUPJOBS`, also not in the guide).
+  `DV_SECANALYST` only with Database Vault enabled, otherwise reported as not needed
+- `run_dbsat.sh` v1.4.0: `WARN` when `/usr/bin/perl` is missing - the collector skips every
+  OS command without it and still reports success (Oracle Free 23.26.4 on Oracle Linux 9)
+- `provide_jre.sh`: default `--min-java` 21 (enough for every supported release)
+- Docs: supported DBSAT releases and their Java requirement (README, DBSAT runbook,
+  `config/common/data/dbsat/README.md`, `.env.example`)
 - `doc/tde-clone-independence.md`: statements aligned with the measurements of 2026-10-24/25
   (B1, B2, auxiliary chain, full rekey withdrawal); limits stated.
+- Docs: role in the lab architecture (oradba-labs, oradba-docker)
 
 ## [1.7.0] - 2026-10-25
 
