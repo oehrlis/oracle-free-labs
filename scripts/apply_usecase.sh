@@ -5,8 +5,8 @@
 # Name.......: apply_usecase.sh
 # Author.....: Stefan Oehrli (oes), stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.10.23
-# Revision...: v1.3.0
+# Date.......: 2026.12.02
+# Revision...: v1.4.0
 # Purpose....: Apply a lab use case to ANY running Oracle Database Free
 #              container - also one started directly from the Oracle image,
 #              without this repository's compose file or build.
@@ -71,7 +71,9 @@ Use cases:
            needs SECLAB_USER_PWD, SECLAB_SCOTT_PWD; restarts the instance once
   dbsat    DBSAT collect + report against the PDB, reports copied to
            data/dbsat/<container>/ on the host. Needs the DBSAT zip in
-           config/common/data/dbsat/ and DBSAT_PWD (falls back to SECLAB_DBSAT_PWD).
+           config/common/data/dbsat/ (the newest) or DBSAT_ZIP=<file>, and
+           DBSAT_PWD (falls back to SECLAB_DBSAT_PWD). DBSAT 4.x and 26.x:
+           release read from the zip, Java ${DBSAT4_MIN_JAVA}+ (4.x) or ${DBSAT26_MIN_JAVA}+ (26.x).
            Copies a JRE 21 from the image ASSESS_JRE_IMAGE (default
            ${ASSESS_JRE_IMAGE_DEFAULT}) into the container for the report
   dbsat-discover
@@ -257,7 +259,7 @@ check_dbsat_args() {
     local arg
     for arg in "${DBSAT_ARGS[@]+"${DBSAT_ARGS[@]}"}"; do
         case "${arg}" in
-            -s | --service | -z | --zip-dir | -o | --out-dir | -e | --env | -j | --java-home)
+            -s | --service | -z | --zip-dir | -Z | --zip | -o | --out-dir | -e | --env | -j | --java-home)
                 echo "ERROR: ${arg} after -- is fixed by ${SCRIPT_NAME} (service, zip, output, password variable, Java)" \
                     "- use -p PDB for the target; output goes to data/dbsat/<container>/" >&2
                 return 1
@@ -272,29 +274,53 @@ check_dbsat_args() {
 #              $2 = use case: dbsat (collect + report) or dbsat-discover
 # ------------------------------------------------------------------------------
 run_dbsat_usecase() {
-    local container="$1" usecase="$2" zip zip_dir mode_args=()
+    local container="$1" usecase="$2" zip zip_dir mode_args=() version min_java mount_dir=""
     if [[ "${usecase}" == dbsat-discover ]]; then
         mode_args=(-m discover)
     fi
-    warn_dangling "${DBSAT_HOST_DIR}" "${DBSAT_GLOB}"
-    zip="$(newest_zip "${DBSAT_HOST_DIR}" "${DBSAT_GLOB}")"
+    # DBSAT_ZIP (environment or .env): this zip instead of the newest in DBSAT_HOST_DIR
+    env_from_file DBSAT_ZIP
+    if [[ -n "${DBSAT_ZIP:-}" ]]; then
+        if [[ ! -f "${DBSAT_ZIP}" || ! -r "${DBSAT_ZIP}" ]]; then
+            echo "ERROR: DBSAT_ZIP=${DBSAT_ZIP} is not a readable file" >&2
+            return 1
+        fi
+        zip="${DBSAT_ZIP}"
+        echo "INFO: DBSAT_ZIP set - using ${zip}, not the newest in ${DBSAT_HOST_DIR}"
+    else
+        warn_dangling "${DBSAT_HOST_DIR}" "${DBSAT_GLOB}"
+        zip="$(newest_zip "${DBSAT_HOST_DIR}" "${DBSAT_GLOB}")"
+    fi
     if [[ -z "${zip}" ]]; then
         echo "ERROR: no ${DBSAT_GLOB} in ${DBSAT_HOST_DIR}" >&2
         echo "ERROR: DBSAT is not part of this repository (Oracle license terms)." >&2
         echo "ERROR: download it from ${DBSAT_URL}, copy the zip there and run again." >&2
         return 4
     fi
-    echo "INFO: DBSAT archive ${zip}"
+    version="$(dbsat_zip_version "${zip}")"
+    if [[ -z "${version}" ]]; then
+        echo "ERROR: no DBSAT release found in ${zip} (launcher banner) - not a DBSAT archive?" >&2
+        return 1
+    fi
+    if ! min_java="$(dbsat_min_java "${version}")"; then
+        echo "ERROR: DBSAT ${version} (${zip}) is not supported - supported: 4.x, 26.x" >&2
+        return 1
+    fi
+    echo "INFO: DBSAT archive ${zip}, release ${version} (report/discover need Java ${min_java}+)"
 
-    # the bind-mounted config/common/data (lab services) if the zip is readable
-    # there, else a copy in /tmp/dbsat-zip (also for a host symlink, which
-    # dangles through the bind mount)
-    provide_zip "${container}" "${zip}" /tmp/dbsat-zip oracle /opt/oracle/data/dbsat
+    # the bind-mounted config/common/data (lab services) if the zip lies there
+    # and is readable, else a copy in /tmp/dbsat-zip (also for a host
+    # symlink, which dangles through the bind mount, and for DBSAT_ZIP
+    # elsewhere: a same-named zip in the mount must not be taken instead)
+    if [[ "${zip%/*}" == "${DBSAT_HOST_DIR}" ]]; then
+        mount_dir=/opt/oracle/data/dbsat
+    fi
+    provide_zip "${container}" "${zip}" /tmp/dbsat-zip oracle "${mount_dir}"
     zip_dir="${ZIP_DIR_IN_CONTAINER}"
 
     # provide_jre.sh picks the target (persistent tools path on a bind-mounted
     # oradata, else /tmp), run_dbsat.sh finds it there without -j
-    local jre_args=(--min-java "${DBSAT_MIN_JAVA}") rc=0
+    local jre_args=(--min-java "${min_java}") rc=0
     if [[ "${DRY_RUN}" == true ]]; then
         jre_args+=(--dry-run)
     fi
@@ -302,7 +328,8 @@ run_dbsat_usecase() {
         || echo "WARN: no JRE 21 in ${container} (provide_jre.sh exit $?) - report/discover will stop with exit 5"
 
     local out_dir="/opt/oracle/oradata/dbsat" host_out="${REPO_ROOT}/data/dbsat/${container}"
-    local run_args=(-s "${PDB}" -z "${zip_dir}" -o "${out_dir}" -e DBSAT_PWD
+    # the exact zip chosen here (-Z), not the newest in the container directory
+    local run_args=(-s "${PDB}" -Z "${zip_dir}/${zip##*/}" -o "${out_dir}" -e DBSAT_PWD
         "${mode_args[@]+"${mode_args[@]}"}" "${DBSAT_ARGS[@]+"${DBSAT_ARGS[@]}"}")
     # DISC_TIMEOUT (seconds for the whole discover run) is passed on if set
     local env_args=(-e DBSAT_PWD)
@@ -321,7 +348,7 @@ run_dbsat_usecase() {
     fi
     if [[ ${rc} -eq 5 ]]; then
         copy_back "${container}" "${out_dir}" "${host_out}" \
-            "ERROR: no Java ${DBSAT_MIN_JAVA}+ in ${container} for report/discover (exit 5) - copied what exists to ${host_out}/"
+            "ERROR: no Java ${min_java}+ in ${container} for report/discover (exit 5) - copied what exists to ${host_out}/"
         return 5
     fi
     copy_back "${container}" "${out_dir}" "${host_out}" "INFO: DBSAT results copied to ${host_out}/"

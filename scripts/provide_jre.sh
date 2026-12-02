@@ -45,12 +45,13 @@ set -euo pipefail
 readonly SCRIPT_NAME="${0##*/}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
-# defaults DBSAT_MIN_JAVA, ASSESS_JRE_IMAGE_DEFAULT (single host-side place)
+# defaults DBSAT26_MIN_JAVA, ASSESS_JRE_IMAGE_DEFAULT (single host-side place)
 # shellcheck source=scripts/lib_usecase.sh
 source "${SCRIPT_DIR}/lib_usecase.sh"
 readonly JRE_SOURCE="/opt/java/openjdk"
-# default: DBSAT; CIS-CAT passes --min-java CISCAT_MIN_JAVA (apply_usecase.sh)
-MIN_JAVA="${DBSAT_MIN_JAVA}"
+# default: Java 21, enough for every DBSAT release (4.x 17, 26.x 21);
+# apply_usecase.sh passes the minimum of the DBSAT zip in use, CIS-CAT CISCAT_MIN_JAVA
+MIN_JAVA="${DBSAT26_MIN_JAVA}"
 JRE_IMAGE="${ASSESS_JRE_IMAGE:-${ASSESS_JRE_IMAGE_DEFAULT}}"
 DRY_RUN=false
 FORCE=false

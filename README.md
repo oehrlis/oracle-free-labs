@@ -80,7 +80,7 @@ This environment includes several containerized database services, each with a d
 | Prepare the host (Docker Desktop, Colima, Podman), check it, work offline | [doc/container-runtime-runbook.md](doc/container-runtime-runbook.md) |
 | A database with known security findings for assessment/remediation tests | [doc/seclab-runbook.md](doc/seclab-runbook.md) |
 | Apply a use case to a plain Oracle Free container you already run | `scripts/apply_usecase.sh seclab <container>` - [doc/seclab-runbook.md](doc/seclab-runbook.md#path-b---apply-seclab-to-any-container) |
-| Run DBSAT against a container | [doc/dbsat-runbook.md](doc/dbsat-runbook.md) |
+| Run DBSAT 4.x or 26.x against a container (Java 17+ / 21+, JRE copied in) | [doc/dbsat-runbook.md](doc/dbsat-runbook.md) |
 | Run CIS-CAT Lite or Pro against a container | [doc/ciscat-runbook.md](doc/ciscat-runbook.md) |
 | One of the classic lab services | the quickstart below |
 
@@ -230,7 +230,9 @@ It includes step by step guides and practical examples to help you get the most 
   INTENTIONALLY INSECURE security baseline for assessment and remediation testing
 
 - [DBSAT Runbook](doc/dbsat-runbook.md)  
-  Run the Database Security Assessment Tool against any lab container
+  Run the Database Security Assessment Tool against any lab container -
+  DBSAT 4.x (Java 17+) and 26.x (Java 21+), release read from the zip,
+  `DBSAT_ZIP` picks one
 
 - [CIS-CAT Runbook](doc/ciscat-runbook.md)  
   CIS-CAT Lite (verified) and Pro (assumptions, not verified) in any lab container

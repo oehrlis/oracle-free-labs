@@ -5,8 +5,8 @@
 # Name.......: run_dbsat.sh
 # Author.....: Stefan Oehrli (oes), stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.10.23
-# Revision...: v1.3.0
+# Date.......: 2026.12.02
+# Revision...: v1.4.0
 # Purpose....: Run the Oracle Database Security Assessment Tool (DBSAT)
 #              collector, reporter and sensitive data discovery inside a
 #              lab container.
@@ -14,7 +14,11 @@
 #                Place the downloaded dbsat*.zip in config/common/data/dbsat/
 #                on the host (= /opt/oracle/data/dbsat in the container).
 #                Without it the script stops with exit 4 and says what to do
-#                (a dangling symlink there is named).
+#                (a dangling symlink there is named). -Z FILE takes that zip
+#                instead of the newest in -z DIR (apply_usecase.sh passes it).
+#              - Supported: DBSAT 4.x and 26.x (year-based numbering since
+#                26.1). The release is read from the launcher banner in the
+#                zip; an unknown release stops with exit 1.
 #              - -m selects the steps: collect, report, discover or all,
 #                comma separated. Default collect,report (as before v1.2.0).
 #              - Collects as a dedicated account (create_dbsat_user.sql), not
@@ -22,12 +26,13 @@
 #                account is dropped and recreated unless --existing-user.
 #              - The image has no zip binary: all steps run with -n (output
 #                not encrypted), which DBSAT offers for this case.
-#              - DBSAT 4.x report and discover need Java 17+. The image ships
-#                JDK 11 in $ORACLE_HOME/jdk, which the launcher rejects.
-#                JAVA_HOME is set to -j DIR, else to the first of $JAVA_HOME,
-#                /opt/oracle/oradata/tools/jre21, /tmp/jre21 with Java 17+.
+#              - report and discover need Java 17+ (DBSAT 4.x) or 21+ (26.x),
+#                after the release of the zip. The image ships JDK 11 in
+#                $ORACLE_HOME/jdk, which both launchers reject. JAVA_HOME is
+#                set to -j DIR, else to the first of $JAVA_HOME,
+#                /opt/oracle/oradata/tools/jre21, /tmp/jre21 with that Java.
 #                scripts/provide_jre.sh on the host copies a JRE 21 there
-#                (the make dbsat* targets do this). Without Java 17+ the
+#                (the make dbsat* targets do this). Without it the
 #                collection still runs, then the script stops with exit 5
 #                and names the command that provides Java.
 #              - discover reads username and password from the console
@@ -57,7 +62,7 @@
 #                run_ciscat.sh: lib_java.sh and lib_assess.sh, sourced from
 #                the directory of this script.
 #              - Exit codes: 0 all selected steps done, 1 error, 4 no DBSAT
-#                zip, 5 no Java 17+ for report/discover (a selected
+#                zip, 5 no Java 17+/21+ for report/discover (a selected
 #                collection is done).
 # Usage......: run_dbsat.sh -s SERVICE [-m MODES] [options]
 # Reference..: https://www.oracle.com/database/technologies/security/dbsat.html
@@ -80,7 +85,9 @@ source "${LIB_DIR}/lib_java.sh"
 source "${LIB_DIR}/lib_assess.sh"
 readonly COMMON_DIR="${COMMON_SCRIPTS_DIR:-/opt/oracle/common/scripts}"
 readonly DBSAT_URL="https://www.oracle.com/database/technologies/security/dbsat.html"
-readonly MIN_JAVA="${DBSAT_MIN_JAVA}"
+# set from the release of the zip (dbsat_min_java of lib_java.sh)
+MIN_JAVA=""
+DBSAT_VERSION=""
 # keep in sync with DBSAT_GLOB in scripts/lib_usecase.sh
 readonly ZIP_GLOB="dbsat*.zip"
 # keep in sync with default_target in scripts/provide_jre.sh
@@ -92,6 +99,7 @@ DISC_TIMEOUT="${DISC_TIMEOUT:-1800}"
 # accounts never used as DBSAT account: they would be dropped and recreated
 readonly PROTECTED_USERS="SYS SYSTEM PDBADMIN"
 ZIP_DIR="/opt/oracle/data/dbsat"
+ZIP_FILE=""
 OUT_DIR="/opt/oracle/oradata/dbsat"
 WORK_DIR="/tmp/dbsat"
 WORK_DISC=""
@@ -137,10 +145,11 @@ Options:
   -u, --user NAME     DBSAT account (default: ${DBSAT_USER})
   -e, --env VAR       Environment variable holding its password (default: ${PWD_VAR})
       --existing-user Use the account as it is - do not drop and recreate it
-  -z, --zip-dir DIR   Directory with dbsat*.zip (default: ${ZIP_DIR})
+  -z, --zip-dir DIR   Directory with dbsat*.zip, the newest is used (default: ${ZIP_DIR})
+  -Z, --zip FILE      This DBSAT zip instead of the newest in -z DIR
   -o, --out-dir DIR   Output directory (default: ${OUT_DIR})
-  -j, --java-home DIR Java ${MIN_JAVA}+ for dbsat report/discover (default: the first
-                      of $(java_search_list) with Java ${MIN_JAVA}+)
+  -j, --java-home DIR Java for dbsat report/discover: ${DBSAT4_MIN_JAVA}+ (DBSAT 4.x), ${DBSAT26_MIN_JAVA}+ (26.x)
+                      (default: the first of $(java_search_list) with it)
   -n, --dry-run       Check prerequisites only, run nothing
   -h, --help          Show this help
 
@@ -159,7 +168,9 @@ Discover options (with -m discover or all):
 Environment: DISC_TIMEOUT seconds for the whole discover run (default ${DISC_TIMEOUT})
 SYS, SYSTEM and PDBADMIN are refused as DBSAT account (-u).
 
-Exit codes: 0 done, 1 error, 4 no DBSAT zip, 5 no Java ${MIN_JAVA}+ for report/discover
+Supported DBSAT releases: 4.x, 26.x (read from the launcher in the zip).
+Exit codes: 0 done, 1 error (also an unknown DBSAT release), 4 no DBSAT zip,
+            5 no Java ${DBSAT4_MIN_JAVA}+/${DBSAT26_MIN_JAVA}+ for report/discover
 EOF
     exit "${1:-0}"
 }
@@ -199,7 +210,7 @@ java_search_list() {
 
 # ------------------------------------------------------------------------------
 # Function...: java_steps
-# Purpose....: Print the selected steps that need Java 17+ (report, discover)
+# Purpose....: Print the selected steps that need Java (report, discover)
 # ------------------------------------------------------------------------------
 java_steps() {
     local steps=""
@@ -214,7 +225,7 @@ java_steps() {
 
 # ------------------------------------------------------------------------------
 # Function...: die_no_java
-# Purpose....: Explain how to provide Java 17+, exit 5. $1 = collection file
+# Purpose....: Explain how to provide Java MIN_JAVA+, exit 5. $1 = collection file
 #              written by this run, empty if none.
 # ------------------------------------------------------------------------------
 die_no_java() {
@@ -224,7 +235,7 @@ die_no_java() {
     fi
     cat >&2 << EOF
 ERROR: Java ${MIN_JAVA}+ is needed for dbsat $(java_steps) - none found in: $(java_search_list)
-       The image JDK (\$ORACLE_HOME/jdk, Java 11) is rejected by DBSAT 4.x,
+       The image JDK (\$ORACLE_HOME/jdk, Java 11) is rejected by DBSAT ${DBSAT_VERSION},
        ${done_msg}.
        Provide a JRE 21 from the host, then run again:
          make dbsat-seclab | make dbsat-discover-seclab   # seclab service
@@ -237,7 +248,7 @@ EOF
 
 # ------------------------------------------------------------------------------
 # Function...: find_java
-# Purpose....: Export JAVA_HOME as the first candidate with Java 17+ and set
+# Purpose....: Export JAVA_HOME as the first candidate with Java MIN_JAVA+ and set
 #              JAVA_OK (resolve_java of lib_java.sh reports every rejected
 #              candidate)
 # ------------------------------------------------------------------------------
@@ -260,15 +271,17 @@ find_java() {
 # ------------------------------------------------------------------------------
 check_prereqs() {
     echo "INFO: python3: $(command -v python3 || echo none) - only DBSAT releases before 4.x report with it"
+    # the collector runs every OS rule through /usr/bin/perl and still reports success without it
+    if [[ "${DO_COLLECT}" == true && ! -x /usr/bin/perl ]]; then
+        echo "WARN: /usr/bin/perl not found - dbsat collect skips every OS command (listener.ora, sqlnet.ora," \
+            "file permissions, OPatch, OS groups): the OS and NET rules will be missing from the report." \
+            "Use an image with perl (Oracle Free 23.26.4 on Oracle Linux 9 has none)"
+    fi
     find_java
     if command -v zip > /dev/null 2>&1; then
         echo "INFO: zip present - still using -n for a scriptable, unencrypted run"
     else
         echo "INFO: no zip binary in the image - all steps use -n (unencrypted output)"
-    fi
-    if ! command -v unzip > /dev/null 2>&1; then
-        echo "ERROR: unzip not found - cannot extract DBSAT" >&2
-        return 1
     fi
     if [[ "${DO_DISCOVER}" == true ]] && ! command -v script > /dev/null 2>&1; then
         echo "ERROR: script (util-linux) not found - dbsat discover needs a pseudo terminal for its prompts" >&2
@@ -665,6 +678,7 @@ parse_args() {
             -e | --env) PWD_VAR="${2:?missing value for $1}"; shift 2 ;;
             --existing-user) EXISTING_USER=true; shift ;;
             -z | --zip-dir) ZIP_DIR="${2:?missing value for $1}"; shift 2 ;;
+            -Z | --zip) ZIP_FILE="${2:?missing value for $1}"; shift 2 ;;
             -o | --out-dir) OUT_DIR="${2:?missing value for $1}"; shift 2 ;;
             -j | --java-home) JAVA_DIR="${2:?missing value for $1}"; shift 2 ;;
             -P | --patterns) PATTERNS="${2:?missing value for $1}"; shift 2 ;;
@@ -710,14 +724,37 @@ main() {
     parse_args "$@"
 
     local zip steps=""
-    zip="$(newest_zip "${ZIP_DIR}" "${ZIP_GLOB}")"
+    if [[ -n "${ZIP_FILE}" ]]; then
+        if [[ ! -f "${ZIP_FILE}" || ! -r "${ZIP_FILE}" ]]; then
+            echo "ERROR: -Z ${ZIP_FILE}: not a readable file" >&2
+            return 1
+        fi
+        zip="${ZIP_FILE}"
+    else
+        zip="$(newest_zip "${ZIP_DIR}" "${ZIP_GLOB}")"
+    fi
     if [[ -z "${zip}" ]]; then
         missing_dbsat
     fi
+    if ! command -v unzip > /dev/null 2>&1; then
+        echo "ERROR: unzip not found - cannot read or extract DBSAT" >&2
+        return 1
+    fi
+    DBSAT_VERSION="$(dbsat_zip_version "${zip}")"
+    if [[ -z "${DBSAT_VERSION}" ]]; then
+        echo "ERROR: no DBSAT release found in ${zip} (launcher dbsat or dbsat/dbsat with the" \
+            "'Assessment Tool version' banner) - not a DBSAT archive?" >&2
+        return 1
+    fi
+    if ! MIN_JAVA="$(dbsat_min_java "${DBSAT_VERSION}")"; then
+        echo "ERROR: DBSAT ${DBSAT_VERSION} (${zip}) is not supported - supported: 4.x, 26.x" >&2
+        return 1
+    fi
+    readonly MIN_JAVA DBSAT_VERSION
     [[ "${DO_COLLECT}" == true ]] && steps+=" collect"
     [[ "${DO_REPORT}" == true ]] && steps+=" report"
     [[ "${DO_DISCOVER}" == true ]] && steps+=" discover"
-    echo "INFO: DBSAT archive ${zip}, steps:${steps}"
+    echo "INFO: DBSAT archive ${zip}, release ${DBSAT_VERSION} (report/discover need Java ${MIN_JAVA}+), steps:${steps}"
     check_prereqs
 
     local needs_db=false
@@ -751,7 +788,7 @@ main() {
     export SQL_LOG_DIR="${SQL_LOG_DIR:-/opt/oracle/scripts/logs}"
     mkdir -p "${WORK_DIR}" "${OUT_DIR}" "${SQL_LOG_DIR}"
     unzip -q "${zip}" -d "${WORK_DIR}"
-    # DBSAT 4.x extracts into a dbsat/ subdirectory, older releases flat
+    # DBSAT 4.x extracts into a dbsat/ subdirectory, 26.x and releases before 4.x flat
     local dbsat
     dbsat="$(find "${WORK_DIR}" -maxdepth 2 -name dbsat -type f | head -1)"
     if [[ -z "${dbsat}" ]]; then
