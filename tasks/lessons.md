@@ -228,3 +228,20 @@ Entzugstest ausser dem Altbestand `90_withdrawal_test.sh` (pristiner Dev-Keystor
 
 verify: `ls artefacts/run_*.log | wc -l` sinkt nie zwischen zwei Sessions; jeder in
 `tasks/e2e-facts.md` zitierte Fehlversuch hat ein Log unter `artefacts/`
+
+## 2026-12-02 - Geteilte Dateien: erst lesen, dann schreiben
+
+### `open(p, "w")` leert die Datei, bevor das Lesen im selben Ausdruck dran ist
+
+`open(p, "w").write(f(open(p).read()))` wertet zuerst den Schreib-Handle aus - die Datei ist
+leer, bevor `read()` sie sieht. So wurde `~/notes/state.md` geleert. Der Stand aus `HEAD` war
+schnell zurueck, die uncommitteten Zeilen von drei anderen Sessions nicht: sie mussten neu
+geschrieben werden. Bei geteilten Dateien immer in drei Schritten: lesen, Ergebnis berechnen
+und pruefen, dann schreiben (oder in eine temporaere Datei schreiben und umbenennen).
+
+### Assessment-Tools melden Erfolg auch ohne Teilpruefungen
+
+DBSAT 26.1 meldete "completed successfully", obwohl `/usr/bin/perl` fehlte und damit alle
+OS-Regeln ausfielen (seclab db26: 130 statt 144 Regeln). Ein Wrapper braucht fuer jede
+Voraussetzung einen eigenen Vorab-Check mit `WARN`; die Regelzahl gegen einen Referenzlauf
+zu vergleichen, deckte die Luecke auf - nicht der Exit-Code.
