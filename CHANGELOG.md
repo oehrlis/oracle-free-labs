@@ -17,6 +17,10 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `tasks/state-2026-12-02.md` (`e9b318f`): abgeloest durch `tasks/state-2026-12-03.md`, alle offenen
   Punkte dort uebernommen
 
+- `tasks/` und `.claude/aitk.toml` aus der Versionskontrolle (`3de3f4d`): Arbeitsnotizen liegen ab jetzt im
+  privaten worknotes-Repo, `tasks` ist ein gitignorierter Symlink dorthin. Letzter Stand im public Repo:
+  `git show 0b67628:tasks/<datei>`
+
 ### Added
 
 - `tasks/evolve-promotions.md`: Evolve-Welle 2026-12, fuenf Rule-Vorschlaege fuer ai-toolkit aus
