@@ -14,6 +14,13 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   durch `tasks/state-2026-12-02.md`; offene Punkte am 2026-12-03 gesichtet - erledigt, verworfen
   oder nach `tasks/open-work.md` ("Offen ausserhalb der Messungen") uebernommen. Inhalt:
   `git show <commit>:tasks/state-YYYY-MM-DD.md`
+- `tasks/state-2026-12-02.md` (`e9b318f`): abgeloest durch `tasks/state-2026-12-03.md`, alle offenen
+  Punkte dort uebernommen
+
+### Added
+
+- `tasks/evolve-promotions.md`: Evolve-Welle 2026-12, fuenf Rule-Vorschlaege fuer ai-toolkit aus
+  `tasks/lessons.md`
 
 ### Changed
 
