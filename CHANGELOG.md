@@ -7,6 +7,8 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-03
+
 ### Added
 
 - DBSAT 26.1 (December 2026, year-based numbering) next to 4.x: the release is read from the
