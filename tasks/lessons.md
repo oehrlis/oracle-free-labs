@@ -72,7 +72,7 @@ references (e.g. `BUILD_IMAGE = oracle-free-labs:$(_DB_BASE_TAG)`). The actual
 expanded values are correct at recipe execution time. Use `make -n <target>` or
 `make <target> --dry-run` to verify the expanded commands, not `make -p`.
 
-## 2026-09-04 - Apostroph in SQL-Kommentaren, zweimal derselbe Fehler
+## 2026-09-04 - Apostroph in SQL-Kommentaren, zweimal derselbe Fehler [vorgeschlagen -> shell-scripts]
 
 In einem einfach gequoteten Bash-String beendet ein Apostroph den String.
 Ich habe das an einem Tag zweimal produziert - "the repo's own" und
@@ -104,7 +104,7 @@ gespeicherten Schluessel. Und nur an den Bloecken, die Daten tragen - die
 Gesamtzahlen sind von nie benutzten Bloecken dominiert, die RMAN bei jedem
 Restore neu schreibt.
 
-## 2026-09-04 - `sqlplus | grep` verschluckt den Exit-Status
+## 2026-09-04 - `sqlplus | grep` verschluckt den Exit-Status [vorgeschlagen -> shell-scripts]
 
 Der Status einer Pipe ist der des letzten Glieds. `sqlplus <<SQL | grep`
 liefert grep's Status, ein per `WHENEVER SQLERROR EXIT SQL.SQLCODE`
@@ -162,7 +162,7 @@ Verzeichnis existiert ein Aufraeum-Schritt davor
   Guards (VERSION committet, Tag neu, nur Fremddatei dirty) von Hand pruefen, dann
   `git tag -a vX -m "Release vX"` wie im Target.
 
-## 2026-10-20 - Assessment-Tools zeichnen ihre Prozessumgebung auf
+## 2026-10-20 - Assessment-Tools zeichnen ihre Prozessumgebung auf [vorgeschlagen -> oracle-security]
 
 - `dbsat collect` (DBSAT 4.3) schreibt die Umgebung des Collector-Prozesses in
   `dbsat_<pdb>.json`. Im Container stehen dort `ORACLE_PWD` und alle `SECLAB_*_PWD`
@@ -184,6 +184,9 @@ verify: nach jedem DBSAT- oder CIS-CAT-Lauf liefert ein `grep -rlF` mit den Wert
 `/opt/oracle/oradata/dbsat` und `/opt/oracle/oradata/ciscat` nichts
 
 ## 2026-10-24 - Entzugstests: was das Ergebnis verfaelscht
+
+[vorgeschlagen -> claude-code] (Testzweig/Vorbedingung) und [vorgeschlagen -> shell-scripts]
+(`CDB$ROOT` im ungequoteten Heredoc); der Rest bleibt repo-spezifisch.
 
 - Ein Testzweig, der nur loggt "ist ein separater Schritt", fuehrt den Test nicht aus.
   `tde_clone.sh --variant b1` importierte den Prod-MEK nie - jeder geskriptete B1-Lauf
@@ -211,7 +214,7 @@ verify: nach jedem DBSAT- oder CIS-CAT-Lauf liefert ein `grep -rlF` mit den Wert
 verify: `grep -l withdraw_keystore_to_keys scripts/tde-verify/tests/*.sh` nennt jeden
 Entzugstest ausser dem Altbestand `90_withdrawal_test.sh` (pristiner Dev-Keystore)
 
-## 2026-10-25 - Fehlversuche sind Belege, ihre Logs bleiben
+## 2026-10-25 - Fehlversuche sind Belege, ihre Logs bleiben [vorgeschlagen -> claude-code]
 
 - Die erste Session vom 2026-10-24 hat zwei Logs von Fehlversuchen geloescht
   (Tempfile `ORA-01187`, Klon-Keystore `ORA-28365`). Die Befunde daraus stehen seitdem
@@ -231,7 +234,7 @@ verify: `ls artefacts/run_*.log | wc -l` sinkt nie zwischen zwei Sessions; jeder
 
 ## 2026-12-02 - Geteilte Dateien: erst lesen, dann schreiben
 
-### `open(p, "w")` leert die Datei, bevor das Lesen im selben Ausdruck dran ist
+### `open(p, "w")` leert die Datei, bevor das Lesen im selben Ausdruck dran ist [vorgeschlagen -> forge-conventions]
 
 `open(p, "w").write(f(open(p).read()))` wertet zuerst den Schreib-Handle aus - die Datei ist
 leer, bevor `read()` sie sieht. So wurde `~/notes/state.md` geleert. Der Stand aus `HEAD` war
@@ -239,7 +242,7 @@ schnell zurueck, die uncommitteten Zeilen von drei anderen Sessions nicht: sie m
 geschrieben werden. Bei geteilten Dateien immer in drei Schritten: lesen, Ergebnis berechnen
 und pruefen, dann schreiben (oder in eine temporaere Datei schreiben und umbenennen).
 
-### Assessment-Tools melden Erfolg auch ohne Teilpruefungen
+### Assessment-Tools melden Erfolg auch ohne Teilpruefungen [abgedeckt durch claude-code]
 
 DBSAT 26.1 meldete "completed successfully", obwohl `/usr/bin/perl` fehlte und damit alle
 OS-Regeln ausfielen (seclab db26: 130 statt 144 Regeln). Ein Wrapper braucht fuer jede
