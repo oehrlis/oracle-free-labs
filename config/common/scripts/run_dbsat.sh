@@ -5,8 +5,8 @@
 # Name.......: run_dbsat.sh
 # Author.....: Stefan Oehrli (oes), stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.12.02
-# Revision...: v1.4.0
+# Date.......: 2026.12.03
+# Revision...: v1.4.1
 # Purpose....: Run the Oracle Database Security Assessment Tool (DBSAT)
 #              collector, reporter and sensitive data discovery inside a
 #              lab container.
@@ -275,7 +275,7 @@ check_prereqs() {
     if [[ "${DO_COLLECT}" == true && ! -x /usr/bin/perl ]]; then
         echo "WARN: /usr/bin/perl not found - dbsat collect skips every OS command (listener.ora, sqlnet.ora," \
             "file permissions, OPatch, OS groups): the OS and NET rules will be missing from the report." \
-            "Use an image with perl (Oracle Free 23.26.4 on Oracle Linux 9 has none)"
+            "The plain Oracle Free images have no perl; the oracle-free-labs image (make build) has it"
     fi
     find_java
     if command -v zip > /dev/null 2>&1; then

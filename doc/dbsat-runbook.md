@@ -30,7 +30,7 @@ Oracle Database 19c EE 19.27 (db19) and Oracle AI Database 26ai Free 23.26.4
 | Database | SYSTEM 26.1 | `DBSAT_USER` 26.1 | `DBSAT_USER` 4.3 | Note |
 | --- | --- | --- | --- | --- |
 | db19 19.27 | 142 rules | 142 rules, no ORA- | 130 rules, no ORA- (*) | 4.3 lacks 11 rules of 26.1 (release, not privileges) |
-| db26 23.26.4 | 144 rules (on 23.26.3, with perl) | 130 rules, no ORA- | 116 rules, no ORA- (*) | the 14 missing rules all need OS commands: the 23.26.4 image has no perl |
+| db26 23.26.4 | 144 rules (on `oracle-free-labs:latest`, with perl) | 130 rules, no ORA- | 116 rules, no ORA- (*) | the 14 missing rules all need OS commands: the plain Oracle image has no perl |
 <!-- markdownlint-restore -->
 
 (*) measured before `SELECT ON sys.dba_audit_mgmt_cleanup_jobs` was added -
@@ -92,7 +92,7 @@ Oracle Free 23.26.3 image):
 | `zip` | encrypted collector output | **no** - the script uses `-n` (unencrypted) |
 | `tar` | unpacking the copied JRE as `oracle` | yes |
 | `python3` | `dbsat report` of releases before 4.x only | yes, Python 3.6.8 |
-| `/usr/bin/perl` | every OS rule of `dbsat collect` (listener, sqlnet, file permissions, OPatch, OS groups) | 23.26.3 (Oracle Linux 8): yes; **23.26.4 (Oracle Linux 9): no** - the collector skips all OS commands and still reports success, `run_dbsat.sh` prints a `WARN` |
+| `/usr/bin/perl` | every OS rule of `dbsat collect` (listener, sqlnet, file permissions, OPatch, OS groups) | `oracle-free-labs` image (`make build`): yes, as a dependency of `rlwrap`; **plain Oracle Free images: no** (23.26.3 and 23.26.4, measured 2026-12-03) - the collector skips all OS commands and still reports success, `run_dbsat.sh` prints a `WARN` |
 <!-- markdownlint-restore -->
 
 ### Java for the Report
@@ -367,7 +367,7 @@ a column `NOTES` holding IBANs stays invisible.
 | `SP2-0606: Cannot create SPOOL file` (`run_dbsat.sh` v1.0.0) | plain image has no `/opt/oracle/scripts/logs` | fixed: `run_dbsat.sh` creates `SQL_LOG_DIR` |
 | `DBSAT 5.0 ... is not supported` / `no DBSAT release found in ...` | release outside 4.x / 26.x, or not a DBSAT zip | use a supported release; `unzip -p <zip> dbsat` (26.x) or `dbsat/dbsat` (4.x) shows the banner |
 | `DBSAT_ZIP=... is not a readable file` | wrong path in `DBSAT_ZIP` | fix the path or unset it (newest zip in `config/common/data/dbsat/`) |
-| `WARN: /usr/bin/perl not found`, many `/usr/bin/perl: No such file or directory` in the collect output | image without perl (Oracle Free 23.26.4, Oracle Linux 9) | OS and NET rules are missing; use an image with perl - the collection is valid for the SQL rules only |
+| `WARN: /usr/bin/perl not found`, many `/usr/bin/perl: No such file or directory` in the collect output | plain Oracle Free image (no perl in 23.26.3 or 23.26.4) | OS and NET rules are missing; use the `oracle-free-labs` image (`make build`, perl via `rlwrap`) - otherwise the collection is valid for the SQL rules only |
 | `PRIV.ACCESSVERIFIERS` High for `DBSAT_USER` | `SELECT ON sys.link$` of the collector account | expected; drop the account after the run (`drop_dbsat_user.sql`) |
 | `no dbsat launcher found` | archive layout not recognised | check `unzip -l dbsat*.zip` for a file named `dbsat` at most one level deep |
 | discover: `Error: Unexpected error occurred while running DBSAT Discover.`, empty log | discover run without a terminal (by hand, outside `run_dbsat.sh`) | use `run_dbsat.sh -m discover` (pseudo terminal) or `docker exec -it` |

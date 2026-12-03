@@ -20,6 +20,9 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `tasks/open-work.md`: seclab-Abschnitt abgehakt (erledigt mit v1.4.0), offene Punkte der alten
   State-Dateien uebernommen
 - `tasks/todo.md` umbenannt in `tasks/open-work.md` - die eine Checkbox-Datei des Repos
+- `run_dbsat.sh` v1.4.1, DBSAT runbook: perl fehlt in **allen** offiziellen Oracle-Free-Images
+  (23.26.3 und 23.26.4, gemessen 2026-12-03), nicht erst in 23.26.4; das `oracle-free-labs`-Image
+  bringt es als Abhaengigkeit von `rlwrap` mit. v1.8.0 hatte 23.26.3 faelschlich mit perl gefuehrt
 - `scripts/tde-verify/make_protocol.sh`: Kopfzeile `Version` auf 0.3.0 wie `VERSION=`
 
 ## [1.8.0] - 2026-12-03
