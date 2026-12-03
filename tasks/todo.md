@@ -3,8 +3,8 @@
 ## Assessments: DBSAT report/discover + CIS-CAT Lite/Pro (2026-10-19)
 
 Status: erledigt - PR #2, #3, #4 gemergt, Release v1.5.0 (2026-10-20); Rotation via PR #5.
-Analyse durch drei Agents, Evidenz in `tasks/state-2026-10-19.md` und im
-Session-Scratchpad (nicht im Repo).
+Analyse durch drei Agents, Evidenz in `tasks/state-2026-10-19.md` (entfernt:
+`git show daa8fea:tasks/state-2026-10-19.md`) und im Session-Scratchpad (nicht im Repo).
 
 ### Fakten (gemessen 2026-10-19 an seclab, OL 8.10 aarch64, JDK 11.0.32 im Image)
 
@@ -128,10 +128,28 @@ Quelle war eine ungetrackte State-Datei mit Kundenbezug; hier neutral uebernomme
 - [ ] Offen aus Schritt 45: Drei-Zonen-Variante (eigene CDB und eigener Keystore fuer die
   Auxiliary, dritter Service) [P3]
 
+## Offen ausserhalb der Messungen (Sichtung 2026-12-03)
+
+Uebernommen aus den entfernten State-Dateien 2026-09-07 bis 2026-10-19 (History:
+`git show <commit>:tasks/state-YYYY-MM-DD.md`, Commits im CHANGELOG unter Removed).
+
+- [ ] Frage an Oracle: unterbindet `extractable=false` am TDE-Master-Key in OKV den
+  `okvutil download`, oder nur das Endpoint-Caching? Die Doku belegt nur Letzteres [P2]
+- [ ] Frage an Oracle (geparkt bis Kundenengagement mit SR): greift die `extractable`-Pruefung
+  bei einem gewrappten Abruf, und funktioniert der Key-Transfer-Accelerator damit? [P3]
+- [ ] GitHub Support: gecachte Ansichten und `refs/pull/1/*` mit Commits von vor dem Rewrite
+  purgen lassen - nur Stefan [P2]
+- [ ] Repo-Audit Phase 0/1: offene Entscheide und 22 Checkboxen in
+  `tasks/repo-audit-2026-10-16.md` sichten [P2]
+- [ ] Podman-Lauf (Service und Plain-Pfad), Runbooks von "Not verified" auf gemessen - hier
+  nicht testbar (kein Podman) [P3]
+
 ## seclab - intentionally insecure security baseline (2026-10-15)
 
 Auftrag: `tasks/prompt-seclab.md` (entfernt, in der History:
 `git show c67134d:tasks/prompt-seclab.md`). Branch `feat/seclab`, Release v1.4.0.
+Erledigt mit v1.4.0 (abgehakt bei der Sichtung 2026-12-03: Szenarien in `seclab_apply.sh` und
+`seclab_verify.sql`, Skripte unter `config/common/scripts/`, Runbooks unter `doc/`).
 
 ### Fakten vorab
 
@@ -148,33 +166,34 @@ Auftrag: `tasks/prompt-seclab.md` (entfernt, in der History:
 
 ### Szenarien
 
-- [ ] S01 PUBLIC-Grants (SCOTT.EMP SELECT, APP_OWNER.APP_UTIL EXECUTE) - Klasse 1, Fix APPLY/ROLLBACK
-- [ ] S02 APP_OWNER.APP_EXPORT nutzt UTL_FILE nur via PUBLIC - Klasse 2, Pre-Check
-- [ ] S03 ALLOWED_LOGON_VERSION_SERVER niedrig + LEGACY_APP mit altem Verifier - Klasse 2
-- [ ] S04 Profil SECLAB_UNLIMITED fuer Personen + Service-Account - Klasse 2
-- [ ] S05 APP_OWNER DBA, DEV_USER1 SELECT ANY TABLE, ANALYST1 WITH ADMIN OPTION - Klasse 3
-- [ ] S06 OLD_APP / TEST_USER offen, nie benutzt - Klasse 1, Fix APPLY/ROLLBACK
-- [ ] S07 Logon-Policies aus, keine Objekt-Policy, kein Purge-Job - Klasse 3
-- [ ] S08 kein Keystore, kein TDE - Klasse 3 (Default-Zustand, nur nachweisen)
-- [ ] S09 SQLNET.ENCRYPTION_SERVER / CRYPTO_CHECKSUM_SERVER = ACCEPTED - Klasse 3
-- [ ] S10 SQL92_SECURITY=FALSE (statisch, Restart) - Klasse 1 mit Restart
-- [ ] S11 (neu) SCOTT mit Default-Passwort - Klasse 1
+- [x] S01 PUBLIC-Grants (SCOTT.EMP SELECT, APP_OWNER.APP_UTIL EXECUTE) - Klasse 1, Fix APPLY/ROLLBACK
+- [x] S02 APP_OWNER.APP_EXPORT nutzt UTL_FILE nur via PUBLIC - Klasse 2, Pre-Check
+- [x] S03 ALLOWED_LOGON_VERSION_SERVER niedrig + LEGACY_APP mit altem Verifier - Klasse 2
+- [x] S04 Profil SECLAB_UNLIMITED fuer Personen + Service-Account - Klasse 2
+- [x] S05 APP_OWNER DBA, DEV_USER1 SELECT ANY TABLE, ANALYST1 WITH ADMIN OPTION - Klasse 3
+- [x] S06 OLD_APP / TEST_USER offen, nie benutzt - Klasse 1, Fix APPLY/ROLLBACK
+- [x] S07 Logon-Policies aus, keine Objekt-Policy, kein Purge-Job - Klasse 3
+- [x] S08 kein Keystore, kein TDE - Klasse 3 (Default-Zustand, nur nachweisen)
+- [x] S09 SQLNET.ENCRYPTION_SERVER / CRYPTO_CHECKSUM_SERVER = ACCEPTED - Klasse 3
+- [x] S10 SQL92_SECURITY=FALSE (statisch, Restart) - Klasse 1 mit Restart
+- [x] S11 (neu) SCOTT mit Default-Passwort - Klasse 1
 
 ### Common-Skripte (neu, generisch)
 
-- [ ] `run_sql_script.sh` - SQL-Skript als SYSDBA, optional in PDB, Env-Variablen als Parameter, Logging, pipe-sicher
-- [ ] `set_sqlnet_param.sh` - Parameter in sqlnet.ora idempotent setzen, meldet alt -> neu
-- [ ] `set_static_param.sql` - SPFILE-Parameter setzen + Restart, nur wenn Wert abweicht
-- [ ] `precheck_revoke_public.sql`, `precheck_logon_version.sql`, `precheck_profile_hardening.sql`
-- [ ] `create_dbsat_user.sql`, `run_dbsat.sh`
-- [ ] `seclab_*.sql` Szenarien, `seclab_verify.sql/.sh`, `seclab_fix_s01/s06`
+- [x] `run_sql_script.sh` - SQL-Skript als SYSDBA, optional in PDB, Env-Variablen als Parameter, Logging, pipe-sicher
+- [x] `set_sqlnet_param.sh` - Parameter in sqlnet.ora idempotent setzen, meldet alt -> neu
+- [x] `set_static_param.sql` - SPFILE-Parameter setzen + Restart, nur wenn Wert abweicht
+- [x] `precheck_revoke_public.sql`, `precheck_logon_version.sql`, `precheck_profile_hardening.sql`
+- [x] `create_dbsat_user.sql`, `run_dbsat.sh`
+- [x] `seclab_*.sql` Szenarien, `seclab_verify.sql/.sh`; Fix S01/S06 als Modus `FIX` der
+  Szenario-Skripte statt eigener `seclab_fix_*`
 
 ### Integration
 
-- [ ] compose `seclab` (127.0.0.1, 1534/5512), `.env.example`, Makefile-Targets, data/seclab-Gerueste
-- [ ] READMEs (root, config, config/seclab, common/scripts), CLAUDE.md, doc/seclab.md, doc/seclab-runbook.md
-- [ ] Lauf: erster Start, Verifikation, Remediation-Schleife S01, zweiter Start, Reset + Neustart
-- [ ] Review-Agents, Lint, Secret-Scan, PR, Merge, v1.4.0, Tag-Push
+- [x] compose `seclab` (127.0.0.1, 1534/5512), `.env.example`, Makefile-Targets, data/seclab-Gerueste
+- [x] READMEs (root, config, config/seclab, common/scripts), CLAUDE.md, doc/seclab.md, doc/seclab-runbook.md
+- [x] Lauf: erster Start, Verifikation, Remediation-Schleife S01, zweiter Start, Reset + Neustart
+- [x] Review-Agents, Lint, Secret-Scan, PR, Merge, v1.4.0, Tag-Push
 
 ## Overview
 
@@ -1797,7 +1816,8 @@ Jede noch nicht abgehakte Zeile dieser Datei gegen das Repo geprueft. Ergebnis:
 **93 von 100 Checkboxen erledigt, 3 in Arbeit, 4 offen** - und keine davon
 haengt an ungetaner Analysearbeit.
 
-Der Bestand ist damit ein anderer als `tasks/state-2026-09-08.md` unter P2
+Der Bestand ist damit ein anderer als `tasks/state-2026-09-08.md` (entfernt:
+`git show 2a00a69:tasks/state-2026-09-08.md`) unter P2
 behauptet. Die dortige Zahl "62 Checkboxen offen" war zum Zeitpunkt des
 Schreibens bereits falsch: Commit `7e40e88` hatte die Datei einen Tag vorher
 abgeglichen. Der P2-Punkt "todo.md bereinigen" ist mit diesem Abgleich erledigt.
@@ -1818,6 +1838,6 @@ abgeglichen. Der P2-Punkt "todo.md bereinigen" ist mit diesem Abgleich erledigt.
 | `MERGE KEYSTORE` | an vier Stellen zitiert, an keiner gezeigt | ein Messschritt gegen ein Backup-Wallet |
 | DBID-Spalte im Variantenvergleich | die DBID-Werte stammen aus der Runde 2026-09-04 und stehen nicht in `tasks/e2e-facts.md` | erst messen, dann redigieren - sonst wandert eine Zahl in die Doku, die die Zahlenquelle nicht deckt |
 
-`extractable=false` bei Oracle klaeren steht bewusst **nicht** in dieser Datei:
-es ist eine Frage an Oracle, keine Aufgabe am Repo. Sie steht als P1 in
-`tasks/state-2026-09-08.md` und als offener Evidenzpunkt im Deck (Slide 8).
+`extractable=false` bei Oracle klaeren ist eine Frage an Oracle, keine Aufgabe am Repo.
+Seit der Sichtung 2026-12-03 steht sie im Abschnitt "Offen ausserhalb der Messungen"
+(vorher nur in `tasks/state-2026-09-08.md`, inzwischen entfernt).

@@ -7,6 +7,20 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+
+- `tasks/state-2026-09-07.md`, `-09-08.md` (`2a00a69`), `-09-11.md` (`17f9570`), `-09-14.md`
+  (`4ddf4e3`), `-10-16.md` (`e358731`), `-10-19.md` (`daa8fea`), `-10-25.md` (`93cd2e8`): abgeloest
+  durch `tasks/state-2026-12-02.md`; offene Punkte am 2026-12-03 gesichtet - erledigt, verworfen
+  oder nach `tasks/todo.md` ("Offen ausserhalb der Messungen") uebernommen. Inhalt:
+  `git show <commit>:tasks/state-YYYY-MM-DD.md`
+
+### Changed
+
+- `tasks/todo.md`: seclab-Abschnitt abgehakt (erledigt mit v1.4.0), offene Punkte der alten
+  State-Dateien uebernommen
+- `scripts/tde-verify/make_protocol.sh`: Kopfzeile `Version` auf 0.3.0 wie `VERSION=`
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

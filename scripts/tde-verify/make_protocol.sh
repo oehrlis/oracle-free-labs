@@ -6,7 +6,7 @@
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
 # Date.......: 2026-09-06
-# Version....: 0.1.0
+# Version....: 0.3.0
 # Purpose....: Turn a run_all.sh log into a Markdown test protocol
 # Notes......: Reads the log written by run_all.sh and emits a protocol with the
 #              result table, the verdict of every step and the measured values
