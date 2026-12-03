@@ -1,7 +1,0 @@
-schema = 1
-profiles = [
-    "base",
-]
-link_mode = "symlink"
-initialized_at = "2026-08-29T07:30:21Z"
-aitk_version = "3.3.0"

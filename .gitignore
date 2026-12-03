@@ -152,3 +152,9 @@ doc/*.html
 # Local analysis workspace - extracted audit_pack + bundles, keep LOCAL
 workspace/*
 !workspace/.gitkeep
+# worknotes: private, not in the public repo (aitk repo worknotes)
+tasks
+CLAUDE.local.md
+.claude/aitk.toml
+prompts/
+.mcp.json
