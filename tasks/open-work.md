@@ -83,6 +83,9 @@ Die Skripte setzen `JAVA_HOME` darauf. Ersetzt den geplanten Report-Helper-Conta
 
 ## TDE-Verify - offene Messungen (uebernommen aus state-2026-09-22, 2026-10-23)
 
+Offene Punkte dieses Abschnitts: verschoben nach PKM `projects/security-suite` (2026-12-03),
+hier nur noch Kontext.
+
 Quelle war eine ungetrackte State-Datei mit Kundenbezug; hier neutral uebernommen.
 
 - [x] B1-Lauf wiederholen und das Log nach `artefacts/` sichern [P1] - erledigt 2026-10-24:
@@ -114,28 +117,30 @@ Quelle war eine ungetrackte State-Datei mit Kundenbezug; hier neutral uebernomme
   Revision wiederholt, alle Verdicts unveraendert `PASS` (2026-10-25) [P1]
 - [x] Kundendokument nachziehen: Entwurf `tasks/draft-tde-claims-2026-10-23.md` pruefen und
   in `doc/tde-clone-independence.md` uebernehmen [P2] - erledigt 2026-10-25, PR #9
-- [ ] Offen aus Schritt 72: SET KEY gegen Probes isolieren - genuegt `SET KEY` je Container
+- Offen aus Schritt 72: SET KEY gegen Probes isolieren - genuegt `SET KEY` je Container
   plus Rekey der verschluesselten Tablespaces ohne die `ONLINE REKEY`-Probes auf
   `SYSTEM`/`SYSAUX`/`UNDOTBS1`? Der Lauf hat beides ausgefuehrt; nach den Probes aendert sich
   der gewrappte Database Key bei gleicher MASTERKEYID (`run_20261024_095047.log:404` gegen
   `:556`, `run_20261025_064340.log:390` gegen `:542`) - neues Material oder nur neuer IV,
   offen [P3]
-- [ ] Variante G Entzug mit geschlossener PDB nachmessen: blieb `MOUNTED` wegen des
+- Variante G Entzug mit geschlossener PDB nachmessen: blieb `MOUNTED` wegen des
   Rekey-ohne-MEK-Wechsel oder wegen desselben Open-/Saved-State-Mechanismus wie in
   Schritt 45? Bis dahin ist "oeffnet die Zieldatenbank nicht mehr" bedingt [P3]
-- [ ] Stufe 2 mit `READ WRITE`-Tablespace und nur `SET KEY` (ohne Rekey) gegen den Entzug
+- Stufe 2 mit `READ WRITE`-Tablespace und nur `SET KEY` (ohne Rekey) gegen den Entzug
   messen - der Datenpunkt aus Schritt 45 gilt nur fuer read-only `USERS` [P3]
-- [ ] Offen aus Schritt 45: Drei-Zonen-Variante (eigene CDB und eigener Keystore fuer die
+- Offen aus Schritt 45: Drei-Zonen-Variante (eigene CDB und eigener Keystore fuer die
   Auxiliary, dritter Service) [P3]
 
 ## Offen ausserhalb der Messungen (Sichtung 2026-12-03)
 
+Die zwei Fragen an Oracle: verschoben nach PKM `projects/security-suite` (2026-12-03).
+
 Uebernommen aus den entfernten State-Dateien 2026-09-07 bis 2026-10-19 (History:
 `git show <commit>:tasks/state-YYYY-MM-DD.md`, Commits im CHANGELOG unter Removed).
 
-- [ ] Frage an Oracle: unterbindet `extractable=false` am TDE-Master-Key in OKV den
+- Frage an Oracle: unterbindet `extractable=false` am TDE-Master-Key in OKV den
   `okvutil download`, oder nur das Endpoint-Caching? Die Doku belegt nur Letzteres [P2]
-- [ ] Frage an Oracle (geparkt bis Kundenengagement mit SR): greift die `extractable`-Pruefung
+- Frage an Oracle (geparkt bis Kundenengagement mit SR): greift die `extractable`-Pruefung
   bei einem gewrappten Abruf, und funktioniert der Key-Transfer-Accelerator damit? [P3]
 - [ ] GitHub Support: gecachte Ansichten und `refs/pull/1/*` mit Commits von vor dem Rewrite
   purgen lassen - nur Stefan [P2]
@@ -279,6 +284,9 @@ Sechs unabhängige Aufgabenbereiche, sequenziell umzusetzen.
 ## Status: VOLLSTÄNDIG ABGESCHLOSSEN ✅
 
 ## TDE RESTORE AS ENCRYPTED - Verifikationstest (Plan 2026-09-03)
+
+Offene Punkte dieses Abschnitts: verschoben nach PKM `projects/security-suite` (2026-12-03),
+hier nur noch Kontext.
 
 Anlass: Frage aus einem Kundenmeeting 2026-09-03. Macht `RESTORE DATABASE AS ENCRYPTED
 USING KEY <mek>` ein echtes Re-encrypt der Bloecke (neues TEK-Material) oder nur ein
@@ -538,7 +546,7 @@ nachweis fuer das Protokoll.
       erwartet: keine, insbesondere kein SP2-0734/SP2-0042 mehr
 - [x] Phasen 1 bis 6 vollstaendig durchlaufen, ausschliesslich ueber die Skripte
 - [x] Messwerte gegen die hier dokumentierten vergleichen
-- [ ] Erst danach gilt das Protokoll als abgenommen
+- Erst danach gilt das Protokoll als abgenommen
       <!-- 2026-09-10 geprueft: der Lauf ist erbracht (21/21 PASS,
            artefacts/tde-e2e-run-20260906.log, doc/tde-e2e-protokoll.md). Die Abnahme
            selbst ist Stefans manuelles Review der 21 Schritte entlang des Runbooks -
@@ -675,7 +683,7 @@ Weitere belegte Punkte fuer das Protokoll:
       `SCOPE=MEMORY` setzen und dann `ADMINISTER KEY MANAGEMENT SET KEY`
       ausfuehren, nicht nur `ALTER DATABASE OPEN`. Alert Log auf die
       SYSAUX-Warnung pruefen und sie im Protokoll zitieren.
-- [ ] UNITED gegen ISOLATED messen: in der PDB `TDE_CONFIGURATION` setzen und
+- UNITED gegen ISOLATED messen: in der PDB `TDE_CONFIGURATION` setzen und
       pruefen, ob ein eigenes Keystore-File entsteht. Gegenprobe mit
       `ADMINISTER KEY MANAGEMENT ISOLATE KEYSTORE`. Damit ist der Widerspruch
       zwischen Praxisbeobachtung und Primaerdoku entschieden.
@@ -684,7 +692,7 @@ Weitere belegte Punkte fuer das Protokoll:
            (doc/tde-restore-as-encrypted.md Z. 168-174 und 719-724, doc/tde-key-architecture.md
            "UNITED gegen ISOLATED"). Alle Messungen liefen im UNITED Mode. -->
 - [x] Variante C `DUPLICATE ... AS ENCRYPTED` nachholen, sie fehlt noch komplett.
-- [ ] `MERGE KEYSTORE` als dokumentierten Weg einmal durchspielen, damit die
+- `MERGE KEYSTORE` als dokumentierten Weg einmal durchspielen, damit die
       Empfehlung an den Kunden nicht nur zitiert, sondern gezeigt ist.
       <!-- 2026-09-10 geprueft: weiterhin offen. Zitiert ist er an vier Stellen
            (doc/tde-restore-as-encrypted.md Z. 175-177 und 433, doc/tde-restore-runbook.md
@@ -1248,6 +1256,9 @@ E2E-Lauf neu aufgebaut.
 
 ## Plan zum Review - PDB-Clone als weiterer Use Case
 
+Offene Punkte dieses Abschnitts: verschoben nach PKM `projects/security-suite` (2026-12-03),
+hier nur noch Kontext.
+
 Noch nicht umgesetzt. Nur Plan und Varianten zur Abnahme.
 
 ### Warum das ein eigener Use Case ist
@@ -1391,7 +1402,7 @@ Konsequenzen:
    betrifft Backup-Kataloge, Data Guard, Monitoring und die Frage, wer welche
    Datenbank vor sich hat. DUPLICATE liefert eine eigene Identitaet.
 
-- [ ] Variantenvergleich um die Spalte DBID erweitern: behaelt Quelle gegen neu.
+- Variantenvergleich um die Spalte DBID erweitern: behaelt Quelle gegen neu.
       <!-- 2026-09-10 geprueft: offen, und mit einer Vorbedingung. Die DBID-Werte oben
            stammen aus der Runde vom 2026-09-04, nicht aus dem gruenen E2E-Lauf; in
            tasks/e2e-facts.md steht keine einzige DBID. Der E2E-Log fuehrt nur Prod
